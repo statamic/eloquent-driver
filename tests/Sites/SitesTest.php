@@ -3,7 +3,9 @@
 namespace Tests\Sites;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Facade;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Eloquent\Sites\SiteModel;
 use Statamic\Facades\Site;
@@ -96,5 +98,44 @@ class SitesTest extends TestCase
         Site::setSites();
 
         $this->assertSame(['de', 'es', 'fr', 'en'], Site::all()->pluck('handle')->all());
+    }
+
+    #[Test]
+    public function it_does_not_list_the_sites_table_columns_when_loading_sites()
+    {
+        $this->setSites([
+            'en' => ['name' => 'English', 'locale' => 'en_US', 'url' => 'http://test.com/'],
+            'fr' => ['name' => 'French', 'locale' => 'fr_FR', 'url' => 'http://fr.test.com/'],
+        ]);
+
+        Site::save();
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+
+        Site::setSites();
+
+        $this->assertSame(['en', 'fr'], Site::all()->keys()->all());
+        $this->assertCount(2, DB::getQueryLog(), 'One query to check the table exists, one to load the sites');
+    }
+
+    #[Test]
+    public function it_loads_sites_before_the_order_column_has_been_migrated()
+    {
+        $this->setSites([
+            'en' => ['name' => 'English', 'locale' => 'en_US', 'url' => 'http://test.com/'],
+            'fr' => ['name' => 'French', 'locale' => 'fr_FR', 'url' => 'http://fr.test.com/'],
+        ]);
+
+        Site::save();
+
+        Schema::table('sites', function ($table) {
+            $table->dropIndex(['order']);
+            $table->dropColumn('order');
+        });
+
+        Site::setSites();
+
+        $this->assertEqualsCanonicalizing(['en', 'fr'], Site::all()->keys()->all());
     }
 }
