@@ -16,9 +16,13 @@ class Sites extends \Statamic\Sites\Sites
             return $this->getFallbackConfig();
         }
 
-        $sites = app('statamic.eloquent.sites.model')::query()
-            ->when(Schema::hasColumn($table, 'order'), fn ($query) => $query->orderBy('order'))
-            ->get();
+        $sites = app('statamic.eloquent.sites.model')::query()->get();
+
+        // Sorted here rather than in the query, so apps that haven't run the migration adding `order` don't need a
+        // column listing on every boot to find out.
+        if (array_key_exists('order', $sites->first()?->getAttributes() ?? [])) {
+            $sites = $sites->sortBy('order');
+        }
 
         return $sites->isEmpty() ? $this->getFallbackConfig() : $sites->mapWithKeys(function ($model) {
             return [
