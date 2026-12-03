@@ -85,7 +85,7 @@ class EntryRepository extends StacheRepository
         $model = $entry->toModel();
         $model->save();
 
-        $entry->model($model->fresh());
+        $entry->model($model->wasRecentlyCreated || $model->wasChanged() ? $model->fresh() : $model);
 
         Blink::put("eloquent-entry-{$entry->id()}", $entry);
         $this->forgetUriBlinkKeys($model);

@@ -6,6 +6,7 @@ use BadMethodCallException;
 use Facades\Statamic\Fields\BlueprintRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Schema;
@@ -91,6 +92,58 @@ class EntryTest extends TestCase
         $this->assertCount(4, $entries);
         $this->assertSame(0, $resolved);
         $this->assertArrayNotHasKey('path', $entries->first()->getOriginal());
+    }
+
+    #[Test]
+    public function it_does_not_rewrite_an_unchanged_localization()
+    {
+        $this->setSites([
+            'en' => ['name' => 'English', 'locale' => 'en_US', 'url' => 'http://test.com/'],
+            'fr' => ['name' => 'French', 'locale' => 'fr_FR', 'url' => 'http://fr.test.com/'],
+        ]);
+
+        // On MySQL and PostgreSQL the stored keys come back shortest first, so `__localized_fields` isn't last anymore.
+        $blueprint = Facades\Blueprint::makeFromFields([
+            'title' => ['type' => 'text', 'localizable' => true],
+            'a_field_with_a_long_handle' => ['type' => 'text', 'localizable' => true],
+        ])->setHandle('test');
+        $blueprint->save();
+        BlueprintRepository::shouldReceive('in')->with('collections/pages')->andReturn(collect(['test' => $blueprint]));
+
+        $collection = (new Collection)->handle('pages')->sites(['en', 'fr'])->save();
+        $origin = tap((new Entry)->locale('en')->collection($collection)->blueprint('test')->slug('the-slug')->data(['title' => 'Title']))->save();
+        $localization = tap($origin->makeLocalization('fr')->blueprint('test')->data(['title' => 'Titre', 'a_field_with_a_long_handle' => 'Valeur']))->save();
+
+        Facades\Blink::flush();
+        $localization = EntryFacade::find($localization->id());
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+
+        $localization->saveQuietly();
+
+        $this->assertEmpty(collect(DB::getQueryLog())->filter(fn ($query) => str_starts_with($query['query'], 'update')));
+
+        $localization->set('title', 'Nouveau titre')->saveQuietly();
+
+        $this->assertSame('Nouveau titre', EntryModel::find($localization->id())->data['title']);
+    }
+
+    #[Test]
+    public function it_saves_a_change_in_key_order_where_the_database_keeps_it()
+    {
+        $connection = DB::connection();
+
+        if ($this->isUsingPostgres() || ($connection->getDriverName() === 'mysql' && ! $connection->isMaria())) {
+            $this->markTestSkipped('MySQL and PostgreSQL don\'t keep the order of JSON keys');
+        }
+
+        $collection = (new Collection)->handle('pages')->save();
+        $entry = tap((new Entry)->collection($collection)->slug('the-slug')->data(['options' => ['first' => 'One', 'second' => 'Two']]))->save();
+
+        Facades\Blink::flush();
+        EntryFacade::find($entry->id())->set('options', ['second' => 'Two', 'first' => 'One'])->saveQuietly();
+
+        $this->assertSame(['second', 'first'], array_keys(EntryModel::find($entry->id())->data['options']));
     }
 
     #[Test]
