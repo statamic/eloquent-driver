@@ -3,9 +3,14 @@
 namespace Tests\Commands;
 
 use Illuminate\Support\Facades\Storage;
+use League\Flysystem\DirectoryListing;
+use League\Flysystem\FilesystemOperator;
+use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Eloquent\Assets\AssetContainerModel;
 use Statamic\Eloquent\Assets\AssetModel;
+use Statamic\Facades\File;
+use Statamic\Filesystem\Manager;
 use Tests\TestCase;
 
 class SyncAssetsTest extends TestCase
@@ -30,6 +35,7 @@ class SyncAssetsTest extends TestCase
     protected function tearDown(): void
     {
         app('files')->deleteDirectory(__DIR__.'/tmp');
+        app('files')->deleteDirectory(__DIR__.'/tmp-other');
         parent::tearDown();
     }
 
@@ -156,6 +162,94 @@ class SyncAssetsTest extends TestCase
         $this->assertDatabaseHas('assets_meta', [
             'container' => 'test',
             'path' => 'current.png',
+        ]);
+    }
+
+    #[Test]
+    public function it_keeps_assets_when_a_folder_is_missing_from_the_listing_but_the_file_exists()
+    {
+        $asset = AssetModel::create([
+            'container' => 'test',
+            'folder' => 'img/landing-page',
+            'basename' => 'hero.webp',
+            'filename' => 'hero',
+            'extension' => 'webp',
+            'path' => 'img/landing-page/hero.webp',
+            'meta' => [],
+        ]);
+
+        $filesystem = Mockery::mock(FilesystemOperator::class);
+        $filesystem->shouldReceive('listContents')
+            ->andReturn(new DirectoryListing([]));
+        $filesystem->shouldReceive('fileExists')
+            ->with($asset->path)
+            ->andReturnTrue();
+
+        $disk = Mockery::mock();
+        $disk->shouldReceive('filesystem')->andReturn($filesystem);
+        $disk->shouldReceive('getFolders')->andReturn(collect());
+
+        File::shouldReceive('disk')->andReturn($disk);
+
+        try {
+            $this->artisan('statamic:eloquent:sync-assets')->assertExitCode(0);
+
+            $this->assertDatabaseHas('assets_meta', [
+                'container' => 'test',
+                'path' => $asset->path,
+            ]);
+        } finally {
+            File::clearResolvedInstance(Manager::class);
+        }
+    }
+
+    #[Test]
+    public function it_does_not_delete_assets_from_another_container_when_a_folder_is_missing()
+    {
+        config(['filesystems.disks.other' => [
+            'driver' => 'local',
+            'root' => __DIR__.'/tmp-other',
+        ]]);
+
+        AssetContainerModel::create([
+            'handle' => 'other',
+            'title' => 'Other',
+            'disk' => 'other',
+            'settings' => [],
+        ]);
+
+        Storage::disk('other')->put('missing/child/keep.png', 'fake image data');
+
+        AssetModel::create([
+            'container' => 'test',
+            'folder' => 'missing/child',
+            'basename' => 'gone.png',
+            'filename' => 'gone',
+            'extension' => 'png',
+            'path' => 'missing/child/gone.png',
+            'meta' => [],
+        ]);
+
+        AssetModel::create([
+            'container' => 'other',
+            'folder' => 'missing/child',
+            'basename' => 'keep.png',
+            'filename' => 'keep',
+            'extension' => 'png',
+            'path' => 'missing/child/keep.png',
+            'meta' => [],
+        ]);
+
+        $this->artisan('statamic:eloquent:sync-assets')->assertExitCode(0);
+
+        $this->assertDatabaseMissing('assets_meta', [
+            'container' => 'test',
+            'path' => 'missing/child/gone.png',
+        ]);
+
+        $this->assertDatabaseHas('assets_meta', [
+            'container' => 'other',
+            'path' => 'missing/child/keep.png',
         ]);
     }
 }
