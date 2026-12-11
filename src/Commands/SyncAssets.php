@@ -86,12 +86,10 @@ class SyncAssets extends Command
         AssetModel::query()
             ->where('container', $container->handle())
             ->where('folder', $folderForQuery)
-            ->chunk(100, function ($assets) use ($files) {
-                $assets->each(function ($asset) use ($files) {
+            ->chunk(100, function ($assets) use ($container, $files) {
+                $assets->each(function ($asset) use ($container, $files) {
                     if (! $files->contains($asset->path)) {
-                        $this->error("Deleting {$asset->path}");
-
-                        $asset->delete();
+                        $this->deleteIfMissing($container, $asset);
                     }
                 });
             });
@@ -124,17 +122,14 @@ class SyncAssets extends Command
                     return;
                 }
 
-                $this->error("Deleting assets in {$folder}");
                 AssetModel::query()
                     ->where('container', $container->handle())
-                    ->where('folder', 'like', $folder)
-                    ->orWhere('folder', 'like', $folder.'/%')
-                    ->chunk(100, function ($assets) {
-                        $assets->each(function ($asset) {
-                            $this->error("Deleting {$asset->path}");
-
-                            $asset->delete();
-                        });
+                    ->where(function ($query) use ($folder) {
+                        $query->where('folder', $folder)
+                            ->orWhere('folder', 'like', $folder.'/%');
+                    })
+                    ->chunk(100, function ($assets) use ($container) {
+                        $assets->each(fn ($asset) => $this->deleteIfMissing($container, $asset));
                     });
             });
 
@@ -153,5 +148,22 @@ class SyncAssets extends Command
                     $this->processFolder($container, $subfolder);
                 }
             });
+    }
+
+    private function deleteIfMissing(AssetContainer $container, AssetModel $asset)
+    {
+        try {
+            $exists = $container->disk()->filesystem()->fileExists($asset->path);
+        } catch (\Throwable $e) {
+            // A failed storage check must never be treated as proof that the file is gone.
+            return;
+        }
+
+        if ($exists) {
+            return;
+        }
+
+        $this->error("Deleting {$asset->path}");
+        $asset->delete();
     }
 }
