@@ -39,7 +39,7 @@ class TermRepository extends StacheRepository
             return null;
         }
 
-        return $term;
+        return $this->substitutionsById[$term->id()] ?? $term;
     }
 
     public function findByUri(string $uri, ?string $site = null): ?TermContract

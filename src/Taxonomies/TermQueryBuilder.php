@@ -218,15 +218,14 @@ class TermQueryBuilder extends EloquentQueryBuilder
             $items->each->collection(Collection::findByHandle($collection));
         }
 
-        $items = Term::applySubstitutions($items);
-
-        return $items->map(function ($term) {
+        // Substitute after localizing: in() returns a new LocalizedTerm without the substitute's supplements.
+        return Term::applySubstitutions($items->map(function ($term) {
             if ($this->site) {
                 return $term->in($this->site);
             }
 
             return $term->inDefaultLocale();
-        });
+        }));
     }
 
     public function pluck($column, $key = null)
