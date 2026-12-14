@@ -517,6 +517,23 @@ class TermQueryBuilderTest extends TestCase
     }
 
     #[Test]
+    public function it_substitutes_terms_with_supplements()
+    {
+        // Live Preview puts the edited values in supplements of a localized term.
+        Taxonomy::make('tags')->save();
+        Term::make('tag-1')->dataForLocale('en', ['title' => 'Saved'])->taxonomy('tags')->save();
+
+        $substitute = Term::query()->where('id', 'tags::tag-1')->first();
+        $substitute->setSupplement('title', 'Previewed');
+
+        Term::substitute($substitute);
+
+        $this->assertSame($substitute, Term::query()->where('id', 'tags::tag-1')->first());
+        $this->assertSame($substitute, Term::query()->where('taxonomy', 'tags')->paginate()->first());
+        $this->assertSame('Previewed', Term::find('tags::tag-1')->getSupplement('title'));
+    }
+
+    #[Test]
     public function it_substitutes_terms_by_uri()
     {
         Taxonomy::make('tags')->save();
