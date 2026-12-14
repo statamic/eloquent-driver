@@ -5,9 +5,12 @@ namespace Statamic\Eloquent\Entries;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Statamic\Eloquent\Database\BaseModel;
+use Statamic\Eloquent\Database\IgnoresJsonKeyOrder;
 
 class EntryModel extends BaseModel
 {
+    use IgnoresJsonKeyOrder;
+
     protected $guarded = [];
 
     protected $table = 'entries';
