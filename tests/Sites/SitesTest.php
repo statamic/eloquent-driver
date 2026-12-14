@@ -100,7 +100,7 @@ class SitesTest extends TestCase
     }
 
     #[Test]
-    public function it_does_not_list_the_sites_table_columns_when_loading_sites()
+    public function it_does_not_check_the_schema_when_loading_sites()
     {
         $this->setSites([
             'en' => ['name' => 'English', 'locale' => 'en_US', 'url' => 'http://test.com/'],
@@ -115,6 +115,6 @@ class SitesTest extends TestCase
         Site::setSites();
 
         $this->assertSame(['en', 'fr'], Site::all()->keys()->all());
-        $this->assertCount(2, DB::getQueryLog(), 'One query to check the table exists, one to load the sites');
+        $this->assertCount(1, DB::getQueryLog());
     }
 }
