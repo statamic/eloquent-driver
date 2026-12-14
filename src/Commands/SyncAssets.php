@@ -86,7 +86,7 @@ class SyncAssets extends Command
         AssetModel::query()
             ->where('container', $container->handle())
             ->where('folder', $folderForQuery)
-            ->chunk(100, function ($assets) use ($container, $files) {
+            ->chunkById(100, function ($assets) use ($container, $files) {
                 $assets->each(function ($asset) use ($container, $files) {
                     if (! $files->contains($asset->path)) {
                         $this->deleteIfMissing($container, $asset);
@@ -128,7 +128,7 @@ class SyncAssets extends Command
                         $query->where('folder', $folder)
                             ->orWhere('folder', 'like', $folder.'/%');
                     })
-                    ->chunk(100, function ($assets) use ($container) {
+                    ->chunkById(100, function ($assets) use ($container) {
                         $assets->each(fn ($asset) => $this->deleteIfMissing($container, $asset));
                     });
             });
@@ -156,6 +156,8 @@ class SyncAssets extends Command
             $exists = $container->disk()->filesystem()->fileExists($asset->path);
         } catch (\Throwable $e) {
             // A failed storage check must never be treated as proof that the file is gone.
+            $this->warn("Could not check {$asset->path}, keeping its metadata: {$e->getMessage()}");
+
             return;
         }
 

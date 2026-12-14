@@ -222,11 +222,11 @@ class SyncAssetsTest extends TestCase
 
         AssetModel::create([
             'container' => 'test',
-            'folder' => 'missing/child',
+            'folder' => 'missing',
             'basename' => 'gone.png',
             'filename' => 'gone',
             'extension' => 'png',
-            'path' => 'missing/child/gone.png',
+            'path' => 'missing/gone.png',
             'meta' => [],
         ]);
 
@@ -240,16 +240,82 @@ class SyncAssetsTest extends TestCase
             'meta' => [],
         ]);
 
-        $this->artisan('statamic:eloquent:sync-assets')->assertExitCode(0);
+        // Only sync the one container, otherwise syncing the other would recreate the asset and hide its deletion.
+        $this->artisan('statamic:eloquent:sync-assets', ['--container' => 'test'])->assertExitCode(0);
 
         $this->assertDatabaseMissing('assets_meta', [
             'container' => 'test',
-            'path' => 'missing/child/gone.png',
+            'path' => 'missing/gone.png',
         ]);
 
         $this->assertDatabaseHas('assets_meta', [
             'container' => 'other',
             'path' => 'missing/child/keep.png',
         ]);
+    }
+
+    #[Test]
+    public function it_keeps_assets_and_warns_when_the_storage_check_fails()
+    {
+        $asset = AssetModel::create([
+            'container' => 'test',
+            'folder' => 'img',
+            'basename' => 'hero.webp',
+            'filename' => 'hero',
+            'extension' => 'webp',
+            'path' => 'img/hero.webp',
+            'meta' => [],
+        ]);
+
+        $filesystem = Mockery::mock(FilesystemOperator::class);
+        $filesystem->shouldReceive('listContents')
+            ->andReturn(new DirectoryListing([]));
+        $filesystem->shouldReceive('fileExists')
+            ->with($asset->path)
+            ->andThrow(new \RuntimeException('Storage unavailable'));
+
+        $disk = Mockery::mock();
+        $disk->shouldReceive('filesystem')->andReturn($filesystem);
+        $disk->shouldReceive('getFolders')->andReturn(collect());
+
+        File::shouldReceive('disk')->andReturn($disk);
+
+        try {
+            $this->artisan('statamic:eloquent:sync-assets')
+                ->expectsOutputToContain('Could not check img/hero.webp, keeping its metadata: Storage unavailable')
+                ->assertExitCode(0);
+
+            $this->assertDatabaseHas('assets_meta', [
+                'container' => 'test',
+                'path' => $asset->path,
+            ]);
+        } finally {
+            File::clearResolvedInstance(Manager::class);
+        }
+    }
+
+    #[Test]
+    public function it_deletes_every_stale_asset_when_there_are_multiple_chunks()
+    {
+        Storage::disk('test')->put('listed/current.png', 'fake image data');
+
+        // One folder still exists and the other doesn't, as they are cleaned up by different queries.
+        foreach (['listed', 'missing'] as $folder) {
+            foreach (range(1, 250) as $i) {
+                AssetModel::create([
+                    'container' => 'test',
+                    'folder' => $folder,
+                    'basename' => "stale-{$i}.png",
+                    'filename' => "stale-{$i}",
+                    'extension' => 'png',
+                    'path' => "{$folder}/stale-{$i}.png",
+                    'meta' => [],
+                ]);
+            }
+        }
+
+        $this->artisan('statamic:eloquent:sync-assets')->assertExitCode(0);
+
+        $this->assertSame(['listed/current.png'], AssetModel::pluck('path')->all());
     }
 }
