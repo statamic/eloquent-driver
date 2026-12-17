@@ -56,6 +56,12 @@ class SubmissionQueryBuilder extends EloquentQueryBuilder implements BuilderCont
             }
         }
 
+        if (func_num_args() !== 2 && is_string($operator) && strtolower($operator) === 'like' && $this->column($column) === 'created_at' && $this->builder->getConnection()->getDriverName() === 'pgsql') {
+            $this->builder->whereRaw('CAST(created_at AS TEXT) LIKE ?', mb_strtolower($value), $boolean);
+
+            return $this;
+        }
+
         return parent::where(...func_get_args());
     }
 

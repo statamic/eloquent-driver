@@ -232,6 +232,17 @@ class SubmissionQueryBuilderTest extends TestCase
     }
 
     #[Test]
+    public function submissions_are_found_using_where_date_like()
+    {
+        $this->createWhereDateTestTerms();
+
+        $entries = FormSubmission::query()->where('date', 'like', '%2021-11-15%')->get();
+
+        $this->assertCount(2, $entries);
+        $this->assertEquals(['Post 1', 'Post 3'], $entries->map->title->sort()->values()->all());
+    }
+
+    #[Test]
     public function submissions_are_found_using_where_month()
     {
         $this->createWhereDateTestTerms();
