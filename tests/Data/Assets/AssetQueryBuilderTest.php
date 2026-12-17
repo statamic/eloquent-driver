@@ -731,4 +731,16 @@ class AssetQueryBuilderTest extends TestCase
         $this->assertCount(1, $assets);
         $this->assertEquals(['a'], $assets->map->filename()->all());
     }
+
+    #[Test]
+    public function assets_are_found_using_like_on_non_text_columns()
+    {
+        $model = app('statamic.eloquent.assets.model');
+        $model::query()->update(['created_at' => '2020-09-13 12:00:00']);
+        $model::query()->where('filename', 'b')->update(['created_at' => '2021-11-15 12:00:00']);
+
+        $assets = Asset::query()->where('created_at', 'like', '%2021-11-15%')->get();
+
+        $this->assertEquals(['b'], $assets->map->filename()->all());
+    }
 }

@@ -6,14 +6,14 @@ use Illuminate\Contracts\Support\Arrayable;
 use Statamic\Contracts\Forms\SubmissionQueryBuilder as BuilderContract;
 use Statamic\Data\DataCollection;
 use Statamic\Eloquent\CollatesOrderBy;
+use Statamic\Eloquent\QueryBuilder as BaseQueryBuilder;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Form;
 use Statamic\Facades\Site;
-use Statamic\Query\EloquentQueryBuilder;
 use Statamic\Sites\Site as SiteObject;
 use Statamic\Support\Str;
 
-class SubmissionQueryBuilder extends EloquentQueryBuilder implements BuilderContract
+class SubmissionQueryBuilder extends BaseQueryBuilder implements BuilderContract
 {
     use CollatesOrderBy;
 
@@ -54,12 +54,6 @@ class SubmissionQueryBuilder extends EloquentQueryBuilder implements BuilderCont
             if ($operator === '=' && ! is_null($value)) {
                 return $this->whereSites([$value], $boolean);
             }
-        }
-
-        if (func_num_args() !== 2 && is_string($operator) && strtolower($operator) === 'like' && $this->column($column) === 'created_at' && $this->builder->getConnection()->getDriverName() === 'pgsql') {
-            $this->builder->whereRaw('CAST(created_at AS TEXT) LIKE ?', mb_strtolower($value), $boolean);
-
-            return $this;
         }
 
         return parent::where(...func_get_args());

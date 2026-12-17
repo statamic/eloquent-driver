@@ -969,4 +969,20 @@ class TermQueryBuilderTest extends TestCase
         $this->assertEquals(['a', 'b'], $paginated->getCollection()->map->slug()->all());
         $this->assertEquals('tags', $paginated->first()->taxonomy()->handle());
     }
+
+    #[Test]
+    public function it_filters_using_like_on_non_text_columns()
+    {
+        Taxonomy::make('tags')->save();
+        Term::make('a')->taxonomy('tags')->data([])->save();
+        Term::make('b')->taxonomy('tags')->data([])->save();
+
+        $model = app('statamic.eloquent.terms.model');
+        $model::query()->where('slug', 'a')->update(['created_at' => '2020-09-13 12:00:00']);
+        $model::query()->where('slug', 'b')->update(['created_at' => '2021-11-15 12:00:00']);
+
+        $terms = Term::query()->where('created_at', 'like', '%2021-11-15%')->get();
+
+        $this->assertEquals(['b'], $terms->map->slug()->all());
+    }
 }

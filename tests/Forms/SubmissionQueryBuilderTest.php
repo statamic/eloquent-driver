@@ -689,4 +689,17 @@ class SubmissionQueryBuilderTest extends TestCase
 
         FormSubmission::query()->whereStatus('foo')->get();
     }
+
+    #[Test]
+    public function submissions_are_found_using_like_on_the_date_or_a_field()
+    {
+        $this->createWhereDateTestTerms();
+
+        $submissions = FormSubmission::query()
+            ->where('form', 'test')
+            ->where(fn ($query) => $query->where('date', 'like', '%POST 2%')->orWhere('title', 'like', '%POST 2%'))
+            ->get();
+
+        $this->assertEquals(['Post 2'], $submissions->map->title->all());
+    }
 }
