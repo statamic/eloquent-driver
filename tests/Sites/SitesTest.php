@@ -3,6 +3,7 @@
 namespace Tests\Sites;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Facade;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Eloquent\Sites\SiteModel;
@@ -96,5 +97,24 @@ class SitesTest extends TestCase
         Site::setSites();
 
         $this->assertSame(['de', 'es', 'fr', 'en'], Site::all()->pluck('handle')->all());
+    }
+
+    #[Test]
+    public function it_does_not_check_the_schema_when_loading_sites()
+    {
+        $this->setSites([
+            'en' => ['name' => 'English', 'locale' => 'en_US', 'url' => 'http://test.com/'],
+            'fr' => ['name' => 'French', 'locale' => 'fr_FR', 'url' => 'http://fr.test.com/'],
+        ]);
+
+        Site::save();
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+
+        Site::setSites();
+
+        $this->assertSame(['en', 'fr'], Site::all()->keys()->all());
+        $this->assertCount(1, DB::getQueryLog());
     }
 }
