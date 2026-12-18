@@ -1,5 +1,16 @@
 # Release Notes
 
+## 5.14.1 (2026-12-18)
+
+### What's fixed
+- Keep Live Preview changes when finding and querying terms [#661](https://github.com/statamic/eloquent-driver/pull/661) by @el-schneider
+- Prevent asset sync from deleting valid metadata [#660](https://github.com/statamic/eloquent-driver/pull/660) by @CountKyle
+- Don't rewrite unchanged localizations on MySQL and PostgreSQL [#658](https://github.com/statamic/eloquent-driver/pull/658) by @SteveEdson
+- Fix like queries on non-text columns on PostgreSQL [#664](https://github.com/statamic/eloquent-driver/pull/664) by @lazerg
+- Bump actions/create-github-app-token from 3.3.0 to 3.4.0 in the github-actions group [#657](https://github.com/statamic/eloquent-driver/pull/657) by @dependabot
+
+
+
 ## 5.14.0 (2026-11-24)
 
 ### What's new
