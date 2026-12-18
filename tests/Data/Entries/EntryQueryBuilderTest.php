@@ -1226,4 +1226,27 @@ class EntryQueryBuilderTest extends TestCase
         $this->assertEquals([2], Entry::query()->whereTaxonomyIn(['tags::meh', 'categories::events'])->whereTaxonomy('tags::awesome')->get()->map->id()->all());
         $this->assertEquals([2], Entry::query()->whereTaxonomyIn(['tags::meh', 'categories::events'])->whereTaxonomyIn(['tags::awesome', 'tags::rad'])->get()->map->id()->all());
     }
+
+    #[Test]
+    public function entries_are_found_using_like_on_non_text_columns()
+    {
+        $this->createDummyCollectionAndEntries();
+
+        $model = app('statamic.eloquent.entries.model');
+        $model::query()->update(['created_at' => '2020-09-13 12:00:00', 'order' => 5]);
+        $model::query()->where('id', 2)->update(['created_at' => '2021-11-15 12:00:00', 'order' => 7]);
+
+        $this->assertEquals(['Post 2'], Entry::query()->where('created_at', 'like', '%2021-11-15%')->get()->map->title->all());
+        $this->assertEquals(['Post 2'], Entry::query()->where('order', 'like', '7%')->get()->map->title->all());
+        $this->assertEquals(['Post 2'], Entry::query()->where('id', 'like', '2')->get()->map->title->all());
+    }
+
+    #[Test]
+    public function entries_are_found_case_insensitively_using_like()
+    {
+        $this->createDummyCollectionAndEntries();
+
+        $this->assertEquals(['Post 2'], Entry::query()->where('title', 'LIKE', 'POST 2')->get()->map->title->all());
+        $this->assertEquals(['Post 2'], Entry::query()->where('slug', 'like', '%T-2')->get()->map->title->all());
+    }
 }

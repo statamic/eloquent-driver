@@ -232,6 +232,17 @@ class SubmissionQueryBuilderTest extends TestCase
     }
 
     #[Test]
+    public function submissions_are_found_using_where_date_like()
+    {
+        $this->createWhereDateTestTerms();
+
+        $entries = FormSubmission::query()->where('date', 'like', '%2021-11-15%')->get();
+
+        $this->assertCount(2, $entries);
+        $this->assertEquals(['Post 1', 'Post 3'], $entries->map->title->sort()->values()->all());
+    }
+
+    #[Test]
     public function submissions_are_found_using_where_month()
     {
         $this->createWhereDateTestTerms();
@@ -677,5 +688,18 @@ class SubmissionQueryBuilderTest extends TestCase
         $this->expectExceptionMessage('Invalid status [foo]');
 
         FormSubmission::query()->whereStatus('foo')->get();
+    }
+
+    #[Test]
+    public function submissions_are_found_using_like_on_the_date_or_a_field()
+    {
+        $this->createWhereDateTestTerms();
+
+        $submissions = FormSubmission::query()
+            ->where('form', 'test')
+            ->where(fn ($query) => $query->where('date', 'like', '%POST 2%')->orWhere('title', 'like', '%POST 2%'))
+            ->get();
+
+        $this->assertEquals(['Post 2'], $submissions->map->title->all());
     }
 }

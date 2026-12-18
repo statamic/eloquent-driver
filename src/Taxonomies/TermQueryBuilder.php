@@ -9,16 +9,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Statamic\Contracts\Taxonomies\Term as TermContract;
 use Statamic\Eloquent\CollatesOrderBy;
+use Statamic\Eloquent\QueryBuilder as BaseQueryBuilder;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
-use Statamic\Query\EloquentQueryBuilder;
 use Statamic\Taxonomies\TermCollection;
 
-class TermQueryBuilder extends EloquentQueryBuilder
+class TermQueryBuilder extends BaseQueryBuilder
 {
     use CollatesOrderBy;
 

@@ -7,17 +7,17 @@ use Illuminate\Support\Str;
 use Statamic\Contracts\Entries\QueryBuilder;
 use Statamic\Eloquent\Entries\Entry as EloquentEntry;
 use Statamic\Eloquent\QueriesJsonColumns;
+use Statamic\Eloquent\QueryBuilder as BaseQueryBuilder;
 use Statamic\Entries\EntryCollection;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Taxonomy;
 use Statamic\Fields\Field;
-use Statamic\Query\EloquentQueryBuilder;
 use Statamic\Stache\Query\QueriesEntryStatus;
 use Statamic\Stache\Query\QueriesTaxonomizedEntries;
 
-class EntryQueryBuilder extends EloquentQueryBuilder implements QueryBuilder
+class EntryQueryBuilder extends BaseQueryBuilder implements QueryBuilder
 {
     use QueriesEntryStatus,
         QueriesJsonColumns,

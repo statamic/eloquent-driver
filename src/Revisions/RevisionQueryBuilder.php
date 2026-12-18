@@ -6,9 +6,9 @@ use Illuminate\Support\Collection as IlluminateCollection;
 use Illuminate\Support\Str;
 use Statamic\Contracts\Revisions\Revision as RevisionContract;
 use Statamic\Contracts\Revisions\RevisionQueryBuilder as QueryBuilderContract;
-use Statamic\Query\EloquentQueryBuilder;
+use Statamic\Eloquent\QueryBuilder as BaseQueryBuilder;
 
-class RevisionQueryBuilder extends EloquentQueryBuilder implements QueryBuilderContract
+class RevisionQueryBuilder extends BaseQueryBuilder implements QueryBuilderContract
 {
     private $selectedQueryColumns;
 

@@ -6,14 +6,14 @@ use Illuminate\Contracts\Support\Arrayable;
 use Statamic\Contracts\Forms\SubmissionQueryBuilder as BuilderContract;
 use Statamic\Data\DataCollection;
 use Statamic\Eloquent\CollatesOrderBy;
+use Statamic\Eloquent\QueryBuilder as BaseQueryBuilder;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Form;
 use Statamic\Facades\Site;
-use Statamic\Query\EloquentQueryBuilder;
 use Statamic\Sites\Site as SiteObject;
 use Statamic\Support\Str;
 
-class SubmissionQueryBuilder extends EloquentQueryBuilder implements BuilderContract
+class SubmissionQueryBuilder extends BaseQueryBuilder implements BuilderContract
 {
     use CollatesOrderBy;
 

@@ -7,11 +7,11 @@ use Statamic\Assets\AssetCollection;
 use Statamic\Contracts\Assets\AssetContainer;
 use Statamic\Contracts\Assets\QueryBuilder;
 use Statamic\Eloquent\QueriesJsonColumns;
+use Statamic\Eloquent\QueryBuilder as BaseQueryBuilder;
 use Statamic\Facades;
 use Statamic\Fields\Field;
-use Statamic\Query\EloquentQueryBuilder;
 
-class AssetQueryBuilder extends EloquentQueryBuilder implements QueryBuilder
+class AssetQueryBuilder extends BaseQueryBuilder implements QueryBuilder
 {
     use QueriesJsonColumns;
 
