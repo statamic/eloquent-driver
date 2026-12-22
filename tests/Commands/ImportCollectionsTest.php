@@ -75,6 +75,21 @@ class ImportCollectionsTest extends TestCase
     }
 
     #[Test]
+    public function it_imports_the_autosave_setting()
+    {
+        Collection::make('pages')->autosaveInterval(true)->save();
+        Collection::make('news')->autosaveInterval(2000)->save();
+        Collection::make('events')->save();
+
+        $this->artisan('statamic:eloquent:import-collections', ['--only-collections' => true])
+            ->assertExitCode(0);
+
+        $this->assertTrue(CollectionModel::whereHandle('pages')->first()->settings['autosave']);
+        $this->assertSame(2000, CollectionModel::whereHandle('news')->first()->settings['autosave']);
+        $this->assertNull(CollectionModel::whereHandle('events')->first()->settings['autosave']);
+    }
+
+    #[Test]
     public function it_imports_collections_and_collection_trees_with_force_argument()
     {
         $collection = tap(Collection::make('pages')->title('Pages'))->save();

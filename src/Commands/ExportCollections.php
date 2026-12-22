@@ -116,6 +116,7 @@ class ExportCollections extends Command
                 ->layout($source->layout ?? null)
                 ->searchIndex($source->search_index ?? null)
                 ->revisionsEnabled($source->revisions ?? false)
+                ->autosaveInterval($source->autosave ?? null)
                 ->defaultPublishState($source->default_status ?? true)
                 ->structureContents($source->structure ?? null)
                 ->sortDirection($source->sort_dir ?? null)

@@ -51,4 +51,19 @@ class CollectionTest extends TestCase
 
         $this->assertDatabaseHas('collections', ['handle' => 'test']);
     }
+
+    #[Test]
+    public function it_saves_and_loads_the_autosave_setting()
+    {
+        config(['statamic.autosave.enabled' => true, 'statamic.autosave.interval' => 5000, 'statamic.editions.pro' => true]);
+
+        (new Collection)->handle('pages')->autosaveInterval(true)->save();
+        (new Collection)->handle('news')->autosaveInterval(2000)->save();
+        (new Collection)->handle('events')->save();
+
+        $this->assertTrue(CollectionModel::whereHandle('pages')->first()->settings['autosave']);
+        $this->assertSame(5000, CollectionFacade::find('pages')->autosaveInterval());
+        $this->assertSame(2000, CollectionFacade::find('news')->autosaveInterval());
+        $this->assertNull(CollectionFacade::find('events')->autosaveInterval());
+    }
 }

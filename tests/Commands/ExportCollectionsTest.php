@@ -7,6 +7,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Statamic\Eloquent\Collections\CollectionModel;
 use Statamic\Eloquent\Structures\TreeModel;
 use Statamic\Facades\Stache;
+use Statamic\Facades\YAML;
 use Tests\TestCase;
 
 class ExportCollectionsTest extends TestCase
@@ -46,6 +47,21 @@ class ExportCollectionsTest extends TestCase
             ->assertExitCode(0);
 
         $this->assertFileExists($this->collectionsDir.'/pages.yaml');
+    }
+
+    #[Test]
+    public function it_exports_the_autosave_setting()
+    {
+        CollectionModel::create(['handle' => 'pages', 'title' => 'Pages', 'settings' => ['autosave' => true]]);
+        CollectionModel::create(['handle' => 'news', 'title' => 'News', 'settings' => ['autosave' => 2000]]);
+        CollectionModel::create(['handle' => 'events', 'title' => 'Events', 'settings' => []]);
+
+        $this->artisan('statamic:eloquent:export-collections', ['--only-collections' => true])
+            ->assertExitCode(0);
+
+        $this->assertTrue(YAML::file($this->collectionsDir.'/pages.yaml')->parse()['autosave']);
+        $this->assertSame(2000, YAML::file($this->collectionsDir.'/news.yaml')->parse()['autosave']);
+        $this->assertArrayNotHasKey('autosave', YAML::file($this->collectionsDir.'/events.yaml')->parse());
     }
 
     #[Test]
