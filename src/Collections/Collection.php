@@ -26,6 +26,7 @@ class Collection extends FileEntry
             ->cascade($model->settings['inject'] ?? [])
             ->searchIndex($model->settings['search_index'] ?? null)
             ->revisionsEnabled($model->settings['revisions'] ?? false)
+            ->autosaveInterval($model->settings['autosave'] ?? null)
             ->defaultPublishState($model->settings['default_status'] ?? true)
             ->originBehavior($model->settings['origin_behavior'] ?? 'select')
             ->structureContents($model->settings['structure'] ?? null)
@@ -67,6 +68,7 @@ class Collection extends FileEntry
             'inject'               => $source->cascade,
             'search_index'         => $source->searchIndex,
             'revisions'            => $source->revisionsEnabled(),
+            'autosave'             => $source->autosave,
             'default_status'       => $source->defaultPublishState,
             'structure'            => $source->structureContents(),
             'sort_dir'             => $source->customSortDirection(),
